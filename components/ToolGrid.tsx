@@ -21,14 +21,15 @@ export function ToolGrid() {
   const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const [favoriteState, setFavoriteState] = useState<{ uid: string; items: string[] }>({ uid: "", items: [] });
+  const favorites = favoriteState.uid === user?.uid ? favoriteState.items : [];
 
   useEffect(() => {
     if (!user || !db) return;
     return onSnapshot(doc(db, "users", user.uid), (snapshot) => {
       const list = snapshot.data()?.favoriteTools;
-      setFavorites(Array.isArray(list) ? list.filter((item): item is string => typeof item === "string") : []);
-    }, () => setFavorites([]));
+      setFavoriteState({ uid: user.uid, items: Array.isArray(list) ? list.filter((item): item is string => typeof item === "string") : [] });
+    }, () => setFavoriteState({ uid: user.uid, items: [] }));
   }, [user]);
 
   const filtered = useMemo(() => tools.filter((tool) => {
@@ -46,7 +47,7 @@ export function ToolGrid() {
   }
 
   return <>
-    <div className="tool-discovery"><label className="tool-search"><Search size={16} /><input aria-label="Search AI tools" placeholder="Search tools" value={search} onChange={(event) => setSearch(event.target.value)} /></label><div className="tool-filters" aria-label="Filter tools by category">{categories.map((item) => <button className={category === item ? "active" : ""} key={item} type="button" onClick={() => setCategory(item)}>{item}</button>)}</div></div>
+    <div className="tool-discovery" id="categories"><label className="tool-search"><Search size={16} /><input aria-label="Search AI tools" placeholder="Search tools" value={search} onChange={(event) => setSearch(event.target.value)} /></label><div className="tool-filters" aria-label="Filter tools by category">{categories.map((item) => <button className={category === item ? "active" : ""} key={item} type="button" onClick={() => setCategory(item)}>{item}</button>)}</div></div>
     {filtered.length ? <div className="tool-grid">{filtered.map((tool) => { const Icon = tool.icon; const favorite = favorites.includes(tool.id); return <article className="discovery-card" key={tool.id}><Link className="discovery-main" href={tool.route}><span className="tool-icon"><Icon size={18} /></span><span className="tool-category">{tool.category}</span><h2>{tool.name}</h2><p>{tool.description}</p><span className="discovery-open">Open tool <ArrowUpRight size={14} /></span></Link>{user && <button className={`favorite-toggle ${favorite ? "active" : ""}`} type="button" aria-label={favorite ? `Remove ${tool.name} from favorites` : `Add ${tool.name} to favorites`} title={favorite ? "Remove favorite" : "Favorite tool"} onClick={() => void toggleFavorite(tool)}><Star size={16} fill={favorite ? "currentColor" : "none"} /></button>}</article>; })}</div> : <div className="workspace-card empty-state"><strong>No tools found</strong>Try another search or category.</div>}
   </>;
 }

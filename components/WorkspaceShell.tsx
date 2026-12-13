@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, BriefcaseBusiness, Code2, FileText, Files, Image, LayoutDashboard, LogOut, Map, MessageSquare, Mic2, Settings, Clock3, WandSparkles, CreditCard } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, Code2, FileText, Files, Image, LayoutDashboard, LogOut, MessageSquare, Mic2, Settings, Clock3, WandSparkles, CreditCard } from "lucide-react";
 import { signOut } from "firebase/auth";
 import type { LucideIcon } from "lucide-react";
 import { useEffect } from "react";
@@ -11,6 +11,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { Brand } from "@/components/Navbar";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { NotificationMenu } from "@/components/NotificationMenu";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const nav: { label: string; href: string; icon: LucideIcon }[] = [
   { label: "Home", href: "/dashboard", icon: LayoutDashboard },
@@ -22,8 +23,7 @@ const nav: { label: string; href: string; icon: LucideIcon }[] = [
   { label: "Image", href: "/tools/image", icon: Image },
   { label: "Voice", href: "/tools/voice", icon: Mic2 },
   { label: "Business", href: "/tools/business", icon: BriefcaseBusiness },
-  { label: "Travel", href: "/tools/travel", icon: Map },
-  { label: "Coding", href: "/tools/coding", icon: Code2 },
+  { label: "Code Helper", href: "/tools/code-helper", icon: Code2 },
   { label: "Agents", href: "/agents", icon: WandSparkles },
   { label: "History", href: "/history", icon: Clock3 },
   { label: "Pricing", href: "/pricing", icon: CreditCard },
@@ -66,7 +66,7 @@ export function WorkspaceShell({ children }: Readonly<{ children: React.ReactNod
           <div className="profile-row"><span className="avatar">{initials}</span><div className="profile-text"><strong>{user.displayName || "AI PowerHub member"}</strong><span>{user.email}</span></div><button className="icon-button" type="button" title="Sign out" aria-label="Sign out" onClick={handleLogout}><LogOut size={15} /></button></div>
         </div>
       </aside>
-      <main className="workspace-main"><div className="workspace-utility"><GlobalSearch /><NotificationMenu /></div>{children}</main>
+      <main className="workspace-main"><div className="workspace-utility"><GlobalSearch /><div className="utility-actions"><ThemeToggle /><NotificationMenu /></div></div>{children}</main>
       <nav className="mobile-bottom" aria-label="Mobile workspace navigation">
         {[nav[0], nav[2], nav[11], nav[4], nav[12]].map(({ label, href, icon: Icon }) => <Link className={isActive(href) ? "active" : ""} href={href} key={href}><Icon size={17} /><span>{label === "PDF workspace" ? "Files" : label === "All AI tools" ? "Tools" : label}</span></Link>)}
       </nav>

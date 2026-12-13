@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
-import { BookOpen, BriefcaseBusiness, Code2, Files, Image, Map, MessageSquareText, Mic2, PenLine, GraduationCap, Sparkles } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, Code2, Files, Image, MessageSquareText, Mic2, PenLine, GraduationCap, Sparkles, Languages, UserRound, ClipboardCheck, Share2 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { Loading } from "@/components/Loading";
 import { db } from "@/lib/firebase";
@@ -15,8 +15,10 @@ const quickTools = [
   { label: "AI Chat", href: "/chat", icon: MessageSquareText }, { label: "AI Writer", href: "/tools/writing", icon: PenLine },
   { label: "PDF AI", href: "/tools/pdf", icon: Files }, { label: "Study AI", href: "/tools/study", icon: GraduationCap },
   { label: "Generate Image", href: "/tools/image", icon: Image }, { label: "Transcribe Audio", href: "/tools/voice", icon: Mic2 },
-  { label: "Business Assistant", href: "/tools/business", icon: BriefcaseBusiness }, { label: "Travel Planner", href: "/tools/travel", icon: Map },
-  { label: "Coding Assistant", href: "/tools/coding", icon: Code2 }, { label: "AI Agents", href: "/agents", icon: Sparkles },
+  { label: "Translator", href: "/tools/translator", icon: Languages }, { label: "Resume Builder", href: "/tools/resume-builder", icon: UserRound },
+  { label: "Quiz Maker", href: "/tools/quiz-maker", icon: ClipboardCheck }, { label: "Social Captions", href: "/tools/caption-generator", icon: Share2 },
+  { label: "Code Helper", href: "/tools/code-helper", icon: Code2 }, { label: "Business Assistant", href: "/tools/business", icon: BriefcaseBusiness },
+  { label: "AI Agents", href: "/agents", icon: Sparkles },
 ];
 
 export function DashboardWorkspace() {

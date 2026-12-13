@@ -38,6 +38,12 @@ const provider: AIProvider = new OpenAICompatibleProvider();
 
 const chatModel = "@cf/meta/llama-3.1-8b-instruct";
 
+export function assertAIConfigured() {
+  if (!process.env.AI_API_KEY) {
+    throw new ApiError("AI is not configured. Add AI_API_KEY to the server environment.", 503);
+  }
+}
+
 export async function generateChatResponse(messages: AIMessage[]) {
   if (!messages.length || messages.length > 50 || messages.some((item) => item.content.length > 20_000)) {
     throw new ApiError("The request is empty or exceeds the supported message limits.", 400);

@@ -1,4 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
-  <rect width="40" height="40" rx="12" fill="#2563EB"/>
-  <path d="M20 8.5l2.5 8.1 8.1 2.5-8.1 2.5-2.5 8.1-2.5-8.1-8.1-2.5 8.1-2.5L20 8.5z" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="powerhub" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#7552D8"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#powerhub)"/>
+  <path d="M24 9l2.8 9.2L36 21l-9.2 2.8L24 33l-2.8-9.2L12 21l9.2-2.8L24 9z" fill="white"/>
+  <circle cx="36" cy="10" r="2" fill="#D9E5FF"/>
 </svg>

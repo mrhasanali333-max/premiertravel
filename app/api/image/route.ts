@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { randomUUID } from "node:crypto";
 import { apiErrorResponse, ApiError, requireUser } from "@/lib/firebase-admin";
-import { generateImage, processImage, type ImageOptions } from "@/lib/image-ai";
+import { assertImageConfigured, generateImage, processImage, type ImageOptions } from "@/lib/image-ai";
 import { reserveUsage } from "@/lib/usage";
 import { createNotification } from "@/lib/notifications";
 
@@ -21,6 +21,7 @@ export async function POST(request: NextRequest) {
       if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 4000) throw new ApiError("Enter an image prompt under 4,000 characters.", 400);
       const count = Number(form.get("count") || 1);
       if (!Number.isInteger(count) || count < 1 || count > 4) throw new ApiError("Generate between 1 and 4 images per request.", 400);
+      assertImageConfigured();
       await reserveUsage(services.db, userId, "image");
       const options: ImageOptions = {
         style: String(form.get("style") || "natural"),
@@ -33,6 +34,7 @@ export async function POST(request: NextRequest) {
       const file = form.get("file");
       if (!(file instanceof File) || !imageTypes.has(file.type) || file.size <= 0 || file.size > maxImageSize) throw new ApiError("Choose a PNG, JPEG or WebP image under 10 MB.", 415);
       if (!["describe", "remove-background", "enhance"].includes(String(action))) throw new ApiError("Choose a supported image action.", 400);
+      assertImageConfigured();
       await reserveUsage(services.db, userId, "image");
       output = await processImage(action as "describe" | "remove-background" | "enhance", file, typeof prompt === "string" ? prompt : undefined);
     }

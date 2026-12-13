@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120) || `document${extension}`;
     const storagePath = `users/${userId}/files/${id}-${safeName}`;
     await services.bucket.file(storagePath).save(bytes, {
-      metadata: { contentType: "application/pdf", metadata: { userId, originalName: file.name } },
+      metadata: { contentType: file.type, metadata: { userId, originalName: file.name } },
       resumable: false,
     });
     const document = services.db.collection("files").doc(id);
