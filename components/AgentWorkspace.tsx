@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { Bot, Check, Clock3, Sparkles } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
@@ -23,16 +23,16 @@ export function AgentWorkspace() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function loadRuns() {
+  const loadRuns = useCallback(async () => {
     if (!user || !db) return;
     try {
       const snapshot = await getDocs(query(collection(db, "agentRuns"), where("userId", "==", user.uid)));
       setRuns(snapshot.docs.map((item) => ({ ...item.data(), id: item.id }) as SavedRun).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0, 10));
     } catch { setError("Agent history could not be loaded. Check Firestore rules."); }
     finally { setLoading(false); }
-  }
+  }, [user]);
 
-  useEffect(() => { const task = window.setTimeout(() => void loadRuns(), 0); return () => window.clearTimeout(task); }, [user]);
+  useEffect(() => { const task = window.setTimeout(() => void loadRuns(), 0); return () => window.clearTimeout(task); }, [loadRuns]);
 
   async function runAgent() {
     if (!user || !input.trim() || busy) return;

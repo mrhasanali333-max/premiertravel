@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
 import { FilesWorkspace } from "@/components/FilesWorkspace";
 
-export const metadata: Metadata = { title: "Private File Workspace | NEXORA AI", description: "Manage and analyze your private files in NEXORA AI.", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Private File Workspace | AI PowerHub", description: "Manage and analyze your private files in AI PowerHub.", robots: { index: false, follow: false } };
 export default function FilesPage() { return <FilesWorkspace />; }

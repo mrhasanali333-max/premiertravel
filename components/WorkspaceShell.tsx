@@ -63,7 +63,7 @@ export function WorkspaceShell({ children }: Readonly<{ children: React.ReactNod
           {nav.slice(11).map(({ label, href, icon: Icon }) => <Link className={`side-link ${isActive(href) ? "active" : ""}`} href={href} key={href}><Icon size={16} /><span>{label}</span></Link>)}
         </nav>
         <div className="side-bottom">
-          <div className="profile-row"><span className="avatar">{initials}</span><div className="profile-text"><strong>{user.displayName || "NEXORA member"}</strong><span>{user.email}</span></div><button className="icon-button" type="button" title="Sign out" aria-label="Sign out" onClick={handleLogout}><LogOut size={15} /></button></div>
+          <div className="profile-row"><span className="avatar">{initials}</span><div className="profile-text"><strong>{user.displayName || "AI PowerHub member"}</strong><span>{user.email}</span></div><button className="icon-button" type="button" title="Sign out" aria-label="Sign out" onClick={handleLogout}><LogOut size={15} /></button></div>
         </div>
       </aside>
       <main className="workspace-main"><div className="workspace-utility"><GlobalSearch /><NotificationMenu /></div>{children}</main>

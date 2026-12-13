@@ -10,12 +10,12 @@ import { ErrorMessage } from "@/components/ErrorMessage";
 import type { WritingOptions, WritingTool } from "@/types/tools";
 
 const tools: { id: WritingTool; label: string }[] = [
-  { id: "article", label: "Article Writer" }, { id: "blog", label: "Blog Writer" }, { id: "email", label: "Email Writer" }, { id: "cv", label: "CV Writer" }, { id: "cover-letter", label: "Cover Letter" }, { id: "rewriter", label: "Rewriter" }, { id: "grammar", label: "Grammar Checker" }, { id: "translator", label: "Translator" }, { id: "summarizer", label: "Summarizer" },
+  { id: "article", label: "Article Writer" }, { id: "blog", label: "Blog Writer" }, { id: "email", label: "Email Writer" }, { id: "cv", label: "CV Writer" }, { id: "cover-letter", label: "Cover Letter" }, { id: "rewriter", label: "Rewriter" }, { id: "grammar", label: "Grammar Checker" }, { id: "translator", label: "Translator" }, { id: "summarizer", label: "Summarizer" }, { id: "social-caption", label: "Social Caption" },
 ];
 
-export function WritingWorkspace() {
+export function WritingWorkspace({ initialTool }: Readonly<{ initialTool?: WritingTool }> = {}) {
   const { user } = useAuth();
-  const [tool, setTool] = useState<WritingTool>("article");
+  const [tool, setTool] = useState<WritingTool>(initialTool || "article");
   const [input, setInput] = useState("");
   const [tone, setTone] = useState("Professional");
   const [length, setLength] = useState("Medium");

@@ -8,7 +8,14 @@ import { tools, type AITool } from "@/lib/tools";
 import { useAuth } from "@/components/AuthProvider";
 import { db } from "@/lib/firebase";
 
-const categories = ["All", ...Array.from(new Set(tools.map((tool) => tool.category)))];
+const categories = ["All", "AI Assistant", "Writing", "Education", "Documents", "Business", "Image", "Voice", "Coding", "Productivity"];
+const categoryAliases: Record<string, string[]> = {
+  "AI Assistant": ["Chat"],
+  Education: ["Study"],
+  Documents: ["Files"],
+  Coding: ["Coding"],
+  Productivity: ["Files", "Writing"],
+};
 
 export function ToolGrid() {
   const { user } = useAuth();
@@ -17,14 +24,19 @@ export function ToolGrid() {
   const [favorites, setFavorites] = useState<string[]>([]);
 
   useEffect(() => {
-    if (!user || !db) { setFavorites([]); return; }
+    if (!user || !db) return;
     return onSnapshot(doc(db, "users", user.uid), (snapshot) => {
       const list = snapshot.data()?.favoriteTools;
       setFavorites(Array.isArray(list) ? list.filter((item): item is string => typeof item === "string") : []);
     }, () => setFavorites([]));
   }, [user]);
 
-  const filtered = useMemo(() => tools.filter((tool) => (category === "All" || tool.category === category) && `${tool.name} ${tool.description} ${tool.category}`.toLowerCase().includes(search.trim().toLowerCase())), [category, search]);
+  const filtered = useMemo(() => tools.filter((tool) => {
+    const visibleCategory = category === "All"
+      || tool.category === category
+      || categoryAliases[category]?.includes(tool.category);
+    return visibleCategory && `${tool.name} ${tool.description} ${tool.category}`.toLowerCase().includes(search.trim().toLowerCase());
+  }), [category, search]);
 
   async function toggleFavorite(tool: AITool) {
     if (!user || !db) return;

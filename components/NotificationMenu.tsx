@@ -8,6 +8,9 @@ import { useAuth } from "@/components/AuthProvider";
 import { db } from "@/lib/firebase";
 
 type Notice = { id: string; title: string; message?: string; href?: string; read?: boolean; createdAt?: unknown };
+function timestamp(value: unknown) {
+  return value && typeof value === "object" && "toMillis" in value && typeof value.toMillis === "function" ? value.toMillis() : 0;
+}
 
 export function NotificationMenu() {
   const { user } = useAuth();
@@ -18,7 +21,7 @@ export function NotificationMenu() {
   const unread = items.filter((item) => !item.read).length;
 
   useEffect(() => {
-    if (!user || !db) { setItems([]); return; }
+    if (!user || !db) return;
     let active = true;
     async function load() {
       try {
@@ -29,10 +32,6 @@ export function NotificationMenu() {
     void load();
     return () => { active = false; };
   }, [user]);
-
-  function timestamp(value: unknown) {
-    return value && typeof value === "object" && "toMillis" in value && typeof value.toMillis === "function" ? value.toMillis() : 0;
-  }
 
   useEffect(() => {
     function close(event: MouseEvent) { if (root.current && !root.current.contains(event.target as Node)) setOpen(false); }

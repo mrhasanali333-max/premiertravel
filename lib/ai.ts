@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/firebase-admin";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 export type AIMessage = { role: "system" | "user" | "assistant"; content: string };
 
@@ -34,6 +35,26 @@ class OpenAICompatibleProvider implements AIProvider {
 }
 
 const provider: AIProvider = new OpenAICompatibleProvider();
+
+const chatModel = "@cf/meta/llama-3.1-8b-instruct";
+
+export async function generateChatResponse(messages: AIMessage[]) {
+  if (!messages.length || messages.length > 50 || messages.some((item) => item.content.length > 20_000)) {
+    throw new ApiError("The request is empty or exceeds the supported message limits.", 400);
+  }
+
+  try {
+    const { env } = getCloudflareContext();
+    const result = await env.AI.run(chatModel, { messages });
+    if (typeof result === "object" && result !== null && "response" in result && typeof result.response === "string" && result.response.trim()) {
+      return result.response.trim();
+    }
+    throw new Error("Workers AI returned an unexpected response.");
+  } catch (error) {
+    console.error("Cloudflare Workers AI chat request failed", error);
+    throw new ApiError("AI service is temporarily unavailable. Please try again.", 503);
+  }
+}
 
 export function generateAIResponse(messages: AIMessage[]) {
   if (!messages.length || messages.length > 50 || messages.some((item) => item.content.length > 20_000)) {

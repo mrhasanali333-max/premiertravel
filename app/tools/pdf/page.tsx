@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
 import { FilesWorkspace } from "@/components/FilesWorkspace";
 
-export const metadata: Metadata = { title: "AI PDF Workspace | NEXORA AI", description: "Analyze private PDFs and documents in NEXORA AI.", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "PDF Summarizer | AI PowerHub", description: "Upload and analyze PDFs with the AI PowerHub document workspace.", alternates: { canonical: "/tools/pdf" } };
 export default function PdfToolPage() { return <FilesWorkspace />; }

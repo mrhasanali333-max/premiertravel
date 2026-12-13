@@ -11,9 +11,9 @@ import type { StudyTool } from "@/types/tools";
 
 const studyTools: { id: StudyTool; label: string }[] = [{ id: "homework", label: "Homework Helper" }, { id: "notes", label: "Notes Summarizer" }, { id: "mcq", label: "MCQ Generator" }, { id: "quiz", label: "Quiz Generator" }, { id: "planner", label: "Study Planner" }, { id: "explain", label: "Question Explanation" }];
 
-export function StudyWorkspace() {
+export function StudyWorkspace({ initialTool }: Readonly<{ initialTool?: StudyTool }> = {}) {
   const { user } = useAuth();
-  const [tool, setTool] = useState<StudyTool>("homework");
+  const [tool, setTool] = useState<StudyTool>(initialTool || "homework");
   const [input, setInput] = useState("");
   const [count, setCount] = useState("5");
   const [difficulty, setDifficulty] = useState("Medium");

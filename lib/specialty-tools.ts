@@ -40,7 +40,7 @@ export async function handleSpecialtyTool(request: NextRequest, expectedCategory
     await reserveUsage(services.db, userId, "writing");
     const task = body.task as keyof typeof toolPrompts[typeof category];
     const result = await generateAIResponse([
-      { role: "system", content: `You are the NEXORA AI ${category} assistant. ${toolPrompts[category][task]}` },
+      { role: "system", content: `You are the AI PowerHub ${category} assistant. ${toolPrompts[category][task]}` },
       { role: "user", content: `${body.input.trim()}\n\nOptions: ${JSON.stringify(body.options || {})}` },
     ]);
     const history = services.db.collection("history").doc();
