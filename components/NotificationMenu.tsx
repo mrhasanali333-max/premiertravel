@@ -9,30 +9,32 @@ import { db } from "@/lib/firebase";
 
 type Notice = { id: string; title: string; message?: string; href?: string; read?: boolean; createdAt?: unknown };
 
+function timestamp(value: unknown) {
+  return value && typeof value === "object" && "toMillis" in value && typeof value.toMillis === "function" ? value.toMillis() : 0;
+}
+
 export function NotificationMenu() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<Notice[]>([]);
+  const [itemState, setItemState] = useState<{ uid: string; items: Notice[] }>({ uid: "", items: [] });
   const [error, setError] = useState("");
   const root = useRef<HTMLDivElement>(null);
+  const items = itemState.uid === user?.uid ? itemState.items : [];
   const unread = items.filter((item) => !item.read).length;
 
   useEffect(() => {
-    if (!user || !db) { setItems([]); return; }
+    if (!user || !db) return;
+    const uid = user.uid;
     let active = true;
     async function load() {
       try {
-        const snapshot = await getDocs(query(collection(db!, "notifications"), where("userId", "==", user!.uid), limit(12)));
-        if (active) setItems(snapshot.docs.map((item) => ({ id: item.id, title: String(item.data().title || "Update"), message: typeof item.data().message === "string" ? item.data().message : "", href: typeof item.data().href === "string" ? item.data().href : undefined, read: item.data().read === true, createdAt: item.data().createdAt })).sort((left, right) => timestamp(right.createdAt) - timestamp(left.createdAt)));
+        const snapshot = await getDocs(query(collection(db!, "notifications"), where("userId", "==", uid), limit(12)));
+        if (active) setItemState({ uid, items: snapshot.docs.map((item) => ({ id: item.id, title: String(item.data().title || "Update"), message: typeof item.data().message === "string" ? item.data().message : "", href: typeof item.data().href === "string" ? item.data().href : undefined, read: item.data().read === true, createdAt: item.data().createdAt })).sort((left, right) => timestamp(right.createdAt) - timestamp(left.createdAt)) });
       } catch { if (active) setError("Notifications could not load."); }
     }
     void load();
     return () => { active = false; };
   }, [user]);
-
-  function timestamp(value: unknown) {
-    return value && typeof value === "object" && "toMillis" in value && typeof value.toMillis === "function" ? value.toMillis() : 0;
-  }
 
   useEffect(() => {
     function close(event: MouseEvent) { if (root.current && !root.current.contains(event.target as Node)) setOpen(false); }
@@ -42,7 +44,8 @@ export function NotificationMenu() {
 
   async function markRead(item: Notice) {
     if (!db || !user || item.read) return;
-    try { await updateDoc(doc(db, "notifications", item.id), { read: true, readAt: new Date() }); setItems((current) => current.map((notice) => notice.id === item.id ? { ...notice, read: true } : notice)); }
+    const uid = user.uid;
+    try { await updateDoc(doc(db, "notifications", item.id), { read: true, readAt: new Date() }); setItemState((current) => current.uid === uid ? { ...current, items: current.items.map((notice) => notice.id === item.id ? { ...notice, read: true } : notice) } : current); }
     catch { setError("This notification could not be marked read."); }
   }
 

@@ -1,12 +1,18 @@
 import { ApiError } from "@/lib/firebase-admin";
+import { assertExternalServicesEnabled } from "@/lib/external-services";
 
 export type ImageOptions = { style: string; aspectRatio: "square" | "portrait" | "landscape"; quality: "standard" | "high"; count: number };
 
 function config() {
+  assertExternalServicesEnabled();
   const apiKey = process.env.IMAGE_PROVIDER_API_KEY;
   const baseUrl = process.env.IMAGE_PROVIDER_BASE_URL?.replace(/\/+$/, "");
   if (!apiKey || !baseUrl) throw new ApiError("Image generation is not configured. Set IMAGE_PROVIDER_API_KEY and IMAGE_PROVIDER_BASE_URL.", 503);
   return { apiKey, baseUrl };
+}
+
+export function assertImageConfigured() {
+  config();
 }
 
 export async function generateImage(prompt: string, options: ImageOptions) {

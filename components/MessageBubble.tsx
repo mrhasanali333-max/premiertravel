@@ -18,7 +18,7 @@ export function MessageBubble({ message, onRegenerate }: Readonly<{ message: Cha
 
   return <article className="message-row" data-role={message.role}>
     <span className={`message-avatar ${assistant ? "assistant" : "user"}`}>{assistant ? <Sparkles size={15} /> : "You"}</span>
-    <div className="message-content"><div className="message-label">{assistant ? "NEXORA AI" : "You"}</div><div className="message-text">{message.content}</div>
+    <div className="message-content"><div className="message-label">{assistant ? "AI PowerHub" : "You"}</div><div className="message-text">{message.content}</div>
       {assistant && <div className="message-actions"><button className="button button-quiet" type="button" onClick={copy} aria-label="Copy response">{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? "Copied" : "Copy"}</button>{onRegenerate && <button className="button button-quiet" type="button" onClick={onRegenerate}>Regenerate</button>}</div>}
     </div>
   </article>;
