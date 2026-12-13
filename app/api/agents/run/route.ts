@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { generateAIResponse } from "@/lib/ai";
+import { assertAIConfigured, generateAIResponse } from "@/lib/ai";
 import { getAgent } from "@/lib/agents";
 import { apiErrorResponse, ApiError, requireUser } from "@/lib/firebase-admin";
 import { reserveUsage } from "@/lib/usage";
@@ -16,6 +16,7 @@ export async function POST(request: NextRequest) {
     const agent = getAgent(body.agentId);
     if (!agent) throw new ApiError("That agent is not available.", 400);
     if (typeof body.input !== "string" || !body.input.trim() || body.input.length > 8000) throw new ApiError("Enter a request up to 8,000 characters.", 400);
+    assertAIConfigured();
     await reserveUsage(services.db, userId, "agents");
     runReference = services.db.collection("agentRuns").doc();
     const tasks = agent.tasks.map((name) => ({ name, status: "pending" as const }));

@@ -3,14 +3,16 @@ import { AuthProvider } from "@/components/AuthProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://premiertravel-github.vercel.app"),
-  title: "NEXORA AI | One AI. Every Task.",
-  description: "NEXORA AI is an all-in-one AI workspace for chat, writing, study, PDF analysis and productivity.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://YOUR-DOMAIN.com"),
+  title: { default: "AI PowerHub | One Platform. All AI Tools.", template: "%s | AI PowerHub" },
+  description: "Discover powerful AI tools for writing, studying, productivity, business, and creativity — all in one place.",
   openGraph: {
-    title: "NEXORA AI | One AI. Every Task.",
-    description: "Write, study, analyze files and get things done in one AI workspace.",
+    title: "AI PowerHub | One Platform. All AI Tools.",
+    description: "Discover AI tools for writing, studying, productivity, business, and creativity.",
     type: "website",
+    url: "/",
   },
+  twitter: { card: "summary", title: "AI PowerHub | One Platform. All AI Tools." },
   icons: { icon: "/favicon.svg" },
 };
 

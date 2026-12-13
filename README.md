@@ -1,149 +1,106 @@
-# NEXORA AI
+# AI PowerHub
 
-One AI. Every Task.
+**One Platform. All AI Tools.**
 
-NEXORA AI is a Next.js workspace for AI chat, writing, PDF uploads, study tools, conversation history, and account-level usage tracking.
+AI PowerHub is a full-stack Next.js 16 and TypeScript application for AI chat, writing, study, files, translation, resume drafting, social captions, coding, image, voice, and business tools. It reuses Firebase Authentication, Firestore, and Storage from the existing repository. AI provider calls run on the server.
 
 ## Requirements
 
 - Node.js 20.9 or newer
 - npm
-- A Firebase project for authentication, Firestore, and file storage
-- An OpenAI-compatible AI API key for generated responses
+- Firebase project for Authentication, Firestore, and Storage
+- Gemini API key for AI generation, or an explicitly configured OpenAI-compatible provider
 
-## Install and run
+## Local development
 
-```bash
-npm install
-cp .env.local.example .env.local
+```powershell
+npm ci
+Copy-Item .env.local.example .env.local
 npm run dev
 ```
 
-On Windows PowerShell, copy the environment template with:
-
-```powershell
-Copy-Item .env.local.example .env.local
-```
-
-Open `http://localhost:3000` after the development server starts.
+Open `http://localhost:3000`. Add configuration values to `.env.local` and restart the server after changing them.
 
 ## Firebase setup
 
 1. Create a Firebase project and register a Web App.
-2. In Authentication, enable Email/Password and Google providers. Add your local and production hostnames to the authorized domains.
-3. Create a Cloud Firestore database.
-4. Create a Firebase Storage bucket for PDF uploads.
-5. Copy the web app configuration into the matching `NEXT_PUBLIC_FIREBASE_*` variables in `.env.local`.
-6. Create a service account for the server. Put its JSON in `FIREBASE_SERVICE_ACCOUNT_JSON` as a single-line JSON value. Never commit this credential. On supported Google Cloud deployments, Application Default Credentials can be used instead.
-7. Set `FIREBASE_STORAGE_BUCKET` to the bucket name if it is not present in the Firebase web app configuration.
-8. Deploy the ownership rules from this repository with Firebase CLI:
+2. Enable Email/Password and Google providers in Firebase Authentication. Add local and production hostnames to authorized domains.
+3. Create Firestore and a Storage bucket.
+4. Add Firebase Web App values to the `NEXT_PUBLIC_FIREBASE_*` variables.
+5. Provide a server service account through `FIREBASE_SERVICE_ACCOUNT_JSON`, or use Application Default Credentials on a supported Google Cloud runtime.
+6. Set `FIREBASE_STORAGE_BUCKET` if the bucket name is not included in the web configuration.
+7. Deploy the restrictive rules with Firebase CLI:
 
-```bash
+```powershell
 npm install --global firebase-tools
 firebase login
 firebase use YOUR_FIREBASE_PROJECT_ID
 firebase deploy --only firestore:rules,storage
 ```
 
-The app writes account profile records at `users/{userId}`, chat records at `conversations/{conversationId}` with messages in its `messages` subcollection, and owner-scoped `files`, `history`, and `usage/{userId}` records. Browser writes are restricted by `firestore.rules`; server API routes verify Firebase ID tokens using the Admin SDK. Usage records can only be written by the server.
+Never commit service account JSON, API keys, or `.env.local`. Browser Firebase configuration is public; AI and Admin credentials are server-only. Email/password registration, Google sign-in, and password reset use Firebase Authentication. Firestore rules restrict profile, conversation, history, file, usage, and notification access to their owners. Passwords are handled by Firebase and are not stored by this app.
+
+## AI provider setup
+
+Gemini is the default provider:
+
+```env
+EXTERNAL_SERVICES_ENABLED=true
+AI_PROVIDER=gemini
+GEMINI_API_KEY=your-server-side-key
+GEMINI_MODEL=gemini-2.5-flash
+```
+
+External AI and document calls are disabled by default. Set `EXTERNAL_SERVICES_ENABLED=true` only after explicitly approving provider use and reviewing potential charges and data handling. This guard also applies to configured image, voice, and document extraction providers. Alternatively, set `AI_PROVIDER=openai-compatible` and configure `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL`. Do not prefix provider secrets with `NEXT_PUBLIC_`. API routes validate requests, require Firebase authentication, enforce server-side daily usage limits, and return explicit setup/provider errors. The application does not fabricate AI responses.
+
+## Tools and document privacy
+
+- `/chat`, `/tools/writing`, `/tools/pdf`, `/tools/translator`, `/tools/resume-builder`, `/tools/quiz-maker`, `/tools/caption-generator`, and `/tools/code-helper` provide the requested core tools.
+- Existing `/tools/study`, `/tools/business`, `/tools/image`, and `/tools/voice` workspaces remain available, subject to their provider configuration.
+- AI output is stored in the user's private history when the relevant route supports history.
+- PDF files are validated and limited to 20 MB. PDF, DOCX, and image text extraction requires a server-side extraction endpoint (`PDF_TEXT_EXTRACTION_URL` or `DOCUMENT_EXTRACTION_URL`). Those files are sent to the configured endpoint; the UI and Privacy page disclose this. Review the endpoint's privacy and retention practices before enabling it. TXT and CSV extraction is performed locally by the server.
+- Plans and usage caps are configured centrally in `lib/plans.ts`. Paid plan changes are not exposed to users; no payment provider or subscription flow is active.
+
+## Administrator access
+
+`/admin` and `/api/admin/*` require a Firebase ID token with the server-verified `admin: true` custom claim. Admin endpoints verify token revocation and support account listing, disabling/re-enabling non-admin users, aggregate counts, and a read-only view of the code-defined tool catalog. No default administrator or public credentials are created.
+
+Assign the claim only from a trusted, access-controlled server process using Firebase Admin SDK `setCustomUserClaims(uid, { admin: true })`. Preserve any existing custom claims when doing so. Never expose an Admin SDK credential or create a public claim-setting endpoint. Dynamic tool switches and plan assignment are not implemented.
 
 ## Environment variables
 
-| Variable | Where used | Purpose |
-| --- | --- | --- |
-| `NEXT_PUBLIC_FIREBASE_API_KEY` | Browser | Firebase Web App config |
-| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Browser | Firebase Web App config |
-| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | Browser and server | Firebase project identifier |
-| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | Browser | Firebase Web App config |
-| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | Browser | Firebase Web App config |
-| `NEXT_PUBLIC_FIREBASE_APP_ID` | Browser | Firebase Web App config |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | Server only | Firebase Admin service account JSON |
-| `FIREBASE_STORAGE_BUCKET` | Server only | Bucket name for uploads and deletion |
-| `AI_API_KEY` | Server only | Secret key for the AI provider |
-| `AI_BASE_URL` | Server only | OpenAI-compatible API base URL; defaults to `https://api.openai.com/v1` |
-| `AI_MODEL` | Server only | Provider model; defaults to `gpt-4o-mini` |
-| `PDF_TEXT_EXTRACTION_URL` | Server only, optional | Multipart PDF extraction endpoint returning `{ "text": "..." }` |
-| `PDF_TEXT_EXTRACTION_API_KEY` | Server only, optional | Bearer token for the PDF extraction endpoint |
+See `.env.local.example`. Values are placeholders only:
 
-Only Firebase Web App values use `NEXT_PUBLIC_`. AI and service-account credentials must never be exposed to browser code.
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Canonical URL base; defaults to `https://YOUR-DOMAIN.com` |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | Optional support address; otherwise the contact page reports it is unconfigured |
+| `NEXT_PUBLIC_FIREBASE_*` | Firebase Web App config |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Firebase Admin service credential, server only |
+| `FIREBASE_STORAGE_BUCKET` | Private upload and generated-file storage |
+| `EXTERNAL_SERVICES_ENABLED` | Explicit opt-in for remote AI, image, voice, and document services; defaults to `false` |
+| `AI_PROVIDER` | `gemini` or `openai-compatible` |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini server-side credentials/model |
+| `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | Optional OpenAI-compatible provider |
+| `IMAGE_PROVIDER_API_KEY`, `IMAGE_PROVIDER_BASE_URL` | Optional image generation/edit service |
+| `VOICE_PROVIDER_API_KEY`, `VOICE_PROVIDER_BASE_URL`, `VOICE_TRANSCRIPTION_MODEL`, `VOICE_SPEECH_MODEL` | Optional voice provider |
+| `PDF_TEXT_EXTRACTION_URL`, `PDF_TEXT_EXTRACTION_API_KEY` | Optional PDF text extraction endpoint |
+| `DOCUMENT_EXTRACTION_URL`, `DOCUMENT_EXTRACTION_API_KEY` | Optional DOCX/image text extraction endpoint |
 
-## AI provider
+## SEO, security, and deployment
 
-`lib/ai.ts` owns the provider boundary. The current adapter sends chat-completions requests to an OpenAI-compatible endpoint using `AI_BASE_URL`, `AI_API_KEY`, and `AI_MODEL`. Add provider-specific adapters there rather than calling a provider from React components. Without `AI_API_KEY`, API routes return a configuration error and do not fabricate an answer.
+Public pages include page titles/descriptions, canonical metadata, Open Graph metadata, `sitemap.xml`, and `robots.txt`. Canonical links use the placeholder domain until `NEXT_PUBLIC_SITE_URL` is set. Security response headers are configured in `next.config.ts`.
 
-## PDF processing
+Run the app on a Node.js host with the required server-side environment variables and Firebase services. GitHub Pages static hosting cannot run the authenticated API routes or protect provider secrets.
 
-PDF uploads are authenticated, limited to 20 MB, and stored under a user-specific Storage path. Metadata is stored in Firestore. Analysis requires a server-side extraction endpoint configured in `PDF_TEXT_EXTRACTION_URL`; the endpoint receives multipart field `file` and must return JSON with a `text` string. When it is not configured, analyze requests return an explicit setup error. This avoids presenting an unprocessed file as an AI result.
+This repository does not currently include Wrangler or an OpenNext Cloudflare adapter. Cloudflare Pages static deployment is not suitable for this server-backed application. A Cloudflare Workers deployment would require adding and validating the current OpenNext/Cloudflare integration, Node compatibility for the Firebase Admin routes, and end-to-end testing before deployment; that integration has not been configured or verified here.
 
-## Checks
+Before public production use, replace the placeholder domain, contact address, Privacy and Terms templates, and configure/verify Firebase and any required AI or document services. No public deployment or paid integration is configured by this repository.
 
-```bash
+## Validation
+
+```powershell
 npm run typecheck
 npm run lint
 npm run build
 ```
-
-The UI and route structure can be built without credentials. Authentication, private Firestore access, uploads, and AI generation require their corresponding Firebase/provider configuration.
-
-## Deployment
-
-Deploy the app to a Node-capable host such as Vercel or Firebase App Hosting. Configure all required environment variables in the hosting provider, and deploy Firestore/Storage rules separately.
-
-GitHub Pages serves static files only. It cannot execute these Next.js server API routes, verify Firebase Admin tokens, keep the AI secret server-side, or accept secure server uploads. Therefore this full-stack version cannot be deployed as a functional app through the repository's GitHub Pages setting. A static-only export would require removing or separately hosting those server features; use a Node-capable deployment for Phase 1 functionality.
-
-The privacy and terms pages included here are implementation placeholders. Replace them with reviewed policies before making the service available to users.
-
-## Phase 2 tools
-
-The existing Phase 1 chat, writing, study, PDF, authentication, and history routes remain in place. Phase 2 adds:
-
-- `/tools/image`: server-side image generation, prompt description, background removal, and enhancement adapters.
-- `/tools/voice`: audio transcription, meeting notes/audio summaries, optional browser recording, and text-to-speech.
-- `/tools/business`, `/tools/travel`, and `/tools/coding`: configurable task workbenches backed by `/api/business`, `/api/travel`, and `/api/coding`.
-- `/agents`: controlled sequential workflows whose task lists are explicitly defined in `lib/agents.ts`; no browsing, purchases, or code execution.
-- Searchable/categorized tool discovery, account-level favorites, Ctrl+K search, owner-scoped notifications, richer usage cards, and Free/Pro limit foundations.
-- Multi-format file uploads for PDF, TXT, CSV, DOCX, PNG, JPEG, and WebP. TXT/CSV extraction is local; other formats require an extraction service. Rename, search, sort, and delete operations are owner checked.
-
-## Phase 2 environment variables
-
-`.env.example` and `.env.local.example` list the complete variable set. Copy the template to `.env.local`; never put provider secrets in `NEXT_PUBLIC_` variables.
-
-| Variable | Purpose |
-| --- | --- |
-| `IMAGE_PROVIDER_API_KEY` | Server-only image provider credential |
-| `IMAGE_PROVIDER_BASE_URL` | Provider base URL; must support OpenAI-compatible `/images/generations`; image editing/description uses `/images/{describe,remove-background,enhance}` |
-| `VOICE_PROVIDER_API_KEY` | Server-only audio provider credential |
-| `VOICE_PROVIDER_BASE_URL` | OpenAI-compatible `/audio/transcriptions` and `/audio/speech`; defaults to OpenAI API base |
-| `VOICE_TRANSCRIPTION_MODEL` | Optional transcription model; defaults to `whisper-1` |
-| `VOICE_SPEECH_MODEL` | Optional speech model; defaults to `tts-1` |
-| `DOCUMENT_EXTRACTION_URL` | Optional multipart extractor for DOCX/images; accepts `file` and `mimeType`, returns `{ "text": "..." }` |
-| `DOCUMENT_EXTRACTION_API_KEY` | Optional bearer token for the generic document extractor |
-| `PDF_TEXT_EXTRACTION_URL` | PDF extraction endpoint; may fall back to `DOCUMENT_EXTRACTION_URL` |
-| `PDF_TEXT_EXTRACTION_API_KEY` | Optional PDF extractor bearer token |
-
-The image provider returns either `{ "data": [{ "url": "https://..." }] }` or `{ "data": [{ "b64_json": "..." }] }`. Binary image results are saved to Firebase Storage under `users/{userId}/images/{imageId}` and referenced by owner-scoped Firestore `images/{imageId}` and `history` records. The authenticated image retrieval endpoint checks document ownership before reading Storage.
-
-Voice endpoints return provider transcriptions as text and speech as MP3. Transcripts, meeting summaries, and TTS text/settings are saved to private history; generated audio bytes are returned to the browser and are not retained. Browser microphone recording is optional and requires user permission.
-
-## Plans, usage, and agents
-
-`lib/plans.ts` is the single source of Free/Pro limits. New accounts default to Free; changing `users/{userId}.planId` from the client is blocked by `firestore.rules`. A privileged server/admin action is required to assign Pro. Payments are not integrated. `/api/usage` returns the authenticated user's daily counts and plan limits; mutating AI/file routes reserve usage transactionally on the server before provider work. Existing flat `usage/{userId}` fields continue to support Phase 1 dashboard counters; detailed counts are stored at `usage/{userId}/daily/{YYYY-MM-DD}`.
-
-Agent definitions and fixed tasks live in `lib/agents.ts`. `/api/agents/run` authenticates the caller, enforces the daily limit, runs only those sequential tasks, and records `agentRuns/{runId}` with owner, status and task results. Firestore permits owner reads and denies client writes to agent runs and usage data.
-
-## Adding a tool
-
-1. Add its route, icon, category, provider, input/output descriptions, and usage category to `lib/tools.ts`.
-2. Add a plan quota in `lib/plans.ts` if it needs a new usage category.
-3. Put secret-bearing provider calls in a server-side `lib/*-ai.ts` adapter and an authenticated `app/api/*/route.ts` handler.
-4. Validate the Firebase ID token, input, file ownership, and quota on the server before calling providers.
-5. Save results with `userId` ownership and keep the relevant Firestore/Storage rules restrictive.
-
-Deploy the updated security rules after changing `firestore.rules` or `storage.rules`:
-
-```bash
-firebase deploy --only firestore:rules,storage
-```
-
-Image generation, voice services, PDF/DOCX/image extraction, Firebase server APIs, and interactive features remain unavailable until their respective server environment variables and Firebase services are configured. Missing configuration returns an explicit error; the app does not fabricate provider output.
-# premiertravel

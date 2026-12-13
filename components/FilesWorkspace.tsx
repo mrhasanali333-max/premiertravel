@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { collection, getDocs, query, where } from "firebase/firestore";
-import { Check, FileUp, Languages, MessageCircleQuestion, Sparkles, Search, ListFilter } from "lucide-react";
+import { Check, Copy, FileUp, Languages, MessageCircleQuestion, Sparkles, Search, ListFilter, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { FileCard } from "@/components/FileCard";
@@ -42,6 +42,7 @@ export function FilesWorkspace() {
   const [deleting, setDeleting] = useState("");
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("newest");
 
@@ -129,22 +130,41 @@ export function FilesWorkspace() {
     finally { setBusy(false); }
   }
 
+  async function copyResult() {
+    try {
+      await navigator.clipboard.writeText(result);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setError("Clipboard access was blocked by the browser.");
+    }
+  }
+
+  function clearResult() {
+    setPrompt("");
+    setResult("");
+    setFileConversation([]);
+    setError("");
+    setCopied(false);
+  }
+
   const visibleFiles = files.filter((file) => file.name.toLowerCase().includes(search.toLowerCase())).sort((a, b) => sort === "name" ? a.name.localeCompare(b.name) : sort === "oldest" ? String(a.createdAt || "").localeCompare(String(b.createdAt || "")) : String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
 
   return <WorkspaceShell><div className="workspace-top"><div><h1>Files workspace</h1><p>Upload, organize and analyze files that belong to your account.</p></div></div>
     {error && <div style={{ marginBottom: 16 }}><ErrorMessage message={error} /></div>}
     <div className="files-layout"><section className="page-stack">
+      <p className="inline-note">PDF, DOCX, and image text extraction sends the file to the server-side extraction service configured by the operator. Upload private documents only if you trust that service. Plain text and CSV extraction runs locally.</p>
       <div className={`upload-zone ${dragging ? "dragging" : ""}`} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); const file = event.dataTransfer.files[0]; if (file) upload(file); }}>
         <span className="tool-icon"><FileUp size={19} /></span><h2>Drop a file here</h2><p>PDF, TXT, CSV, DOCX, PNG, JPEG or WebP · up to 20 MB</p><button className="button button-secondary" type="button" onClick={() => inputRef.current?.click()} disabled={uploading}>{uploading ? `Uploading ${progress}%` : "Choose file"}</button><input ref={inputRef} type="file" accept="application/pdf,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg,image/webp,.pdf,.txt,.csv,.docx" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) upload(file); event.currentTarget.value = ""; }} />{uploading && <div className="progress-track"><span style={{ width: `${progress}%` }} /></div>}
       </div>
       <div><div className="files-heading"><h2 className="section-title">Your files</h2><span>{visibleFiles.length} / {files.length}</span></div><div className="file-toolbar"><label className="tool-search"><Search size={15} /><input aria-label="Search files" placeholder="Search files" value={search} onChange={(event) => setSearch(event.target.value)} /></label><select className="select" aria-label="Sort files" value={sort} onChange={(event) => setSort(event.target.value)}><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="name">Name</option></select></div>{loading ? <Loading label="Loading files" /> : visibleFiles.length ? <div className="file-list">{visibleFiles.map((file) => <div className={file.id === selectedId ? "selected-file" : ""} key={file.id} onClick={() => { setSelectedId(file.id); setResult(""); }}><FileCard file={file} deleting={deleting === file.id} onDelete={removeFile} onRename={renameFile} /></div>)}</div> : <div className="workspace-card empty-state"><strong>{search ? "No matching files" : "No files yet"}</strong>{search ? "Try another file name." : "Upload a document or image to begin."}</div>}</div>
     </section>
-    <section className="workspace-card file-analysis"><h2 className="section-title">Analyze a document</h2>{files.length ? <>
+    <section className="workspace-card file-analysis"><div className="result-header"><h2 className="section-title">Analyze a document</h2>{result && <button className="button button-quiet" type="button" onClick={() => void copyResult()}>{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? "Copied" : "Copy result"}</button>}</div>{files.length ? <>
       <label className="form-field">Selected file<select className="select" value={selectedId} onChange={(event) => { setSelectedId(event.target.value); setResult(""); setFileConversation([]); }}>{files.map((file) => <option key={file.id} value={file.id}>{file.name}</option>)}</select></label>
       <div className="analysis-actions">{actions.map(({ id, label, icon: Icon }) => <button className={`analysis-action ${action === id ? "active" : ""}`} key={id} type="button" onClick={() => setAction(id)}><Icon size={15} />{label}</button>)}</div>
       {(action === "ask" || action === "translate" || action === "rewrite") && <label className="form-field">{action === "ask" ? "Your question" : action === "rewrite" ? "Rewrite instructions" : "Translate into"}<input className="input" value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={action === "ask" ? "Ask a question about this file…" : action === "rewrite" ? "Tone, audience or format" : "For example, Urdu"} /></label>}
-      <button className="button button-primary button-full" type="button" disabled={busy || !selectedId} onClick={() => void analyze()}>{busy ? <><span className="spinner" />Working…</> : "Run analysis"}</button>
-      {action === "ask" && fileConversation.length > 0 ? <div className="file-chat-thread" aria-live="polite">{fileConversation.map((turn, index) => <article className={`file-chat-turn ${turn.role}`} key={`${index}-${turn.role}`}><strong>{turn.role === "user" ? "You" : "NEXORA AI"}</strong><p>{turn.content}</p></article>)}{busy && <Loading label="Searching the selected file" />}</div> : <div className="file-result">{busy ? <Loading label="Analyzing document" /> : result || <p className="muted-text">Text and CSV files are processed locally. PDF, DOCX and image analysis require a configured extraction provider; a missing provider returns an error without showing a false result.</p>}</div>}
+      <div className="writing-actions"><button className="button button-secondary" type="button" onClick={clearResult} disabled={busy}><Trash2 size={14} />Clear</button><button className="button button-primary" type="button" disabled={busy || !selectedId} onClick={() => void analyze()}>{busy ? <><span className="spinner" />Working…</> : "Run analysis"}</button></div>
+      {action === "ask" && fileConversation.length > 0 ? <div className="file-chat-thread" aria-live="polite">{fileConversation.map((turn, index) => <article className={`file-chat-turn ${turn.role}`} key={`${index}-${turn.role}`}><strong>{turn.role === "user" ? "You" : "AI PowerHub"}</strong><p>{turn.content}</p></article>)}{busy && <Loading label="Searching the selected file" />}</div> : <div className="file-result">{busy ? <Loading label="Analyzing document" /> : result || <p className="muted-text">Text and CSV files are processed locally. PDF, DOCX and image analysis require a configured extraction provider; a missing provider returns an error without showing a false result.</p>}</div>}
     </> : <div className="empty-state"><strong>Upload a file to begin</strong>Analysis actions will appear after a file is uploaded.</div>}</section></div>
   </WorkspaceShell>;
 }

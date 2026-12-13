@@ -49,6 +49,21 @@ export async function requireUser(request: NextRequest) {
   }
 }
 
+export async function requireAdmin(request: NextRequest) {
+  const { userId, services } = await requireUser(request);
+  const authorization = request.headers.get("authorization");
+  const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+  if (!token) throw new ApiError("Sign in to use this endpoint.", 401);
+  try {
+    const decoded = await services.auth.verifyIdToken(token, true);
+    if (decoded.uid !== userId || decoded.admin !== true) throw new ApiError("Administrator access is required.", 403);
+    return { userId, services };
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError("Your session is invalid or has expired. Sign in again.", 401);
+  }
+}
+
 export function apiErrorResponse(error: unknown) {
   const message = error instanceof ApiError ? error.message : "The request could not be completed. Please try again.";
   const status = error instanceof ApiError ? error.status : 500;

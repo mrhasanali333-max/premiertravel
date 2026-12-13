@@ -1,11 +1,8 @@
 import { ApiError } from "@/lib/firebase-admin";
+import { assertExternalServicesEnabled } from "@/lib/external-services";
 
-export async function extractDocumentText(buffer: Buffer, mimeType: string, fileName: string) {
-  if (mimeType === "text/plain" || mimeType === "text/csv") {
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
-    if (!text.trim()) throw new ApiError("This file does not contain readable text.", 422);
-    return text.slice(0, 60_000);
-  }
+export function assertDocumentExtractionConfigured(mimeType: string) {
+  if (mimeType === "text/plain" || mimeType === "text/csv") return;
   const endpoint = mimeType === "application/pdf"
     ? process.env.PDF_TEXT_EXTRACTION_URL || process.env.DOCUMENT_EXTRACTION_URL
     : process.env.DOCUMENT_EXTRACTION_URL;
@@ -13,6 +10,20 @@ export async function extractDocumentText(buffer: Buffer, mimeType: string, file
     const variable = mimeType === "application/pdf" ? "PDF_TEXT_EXTRACTION_URL" : "DOCUMENT_EXTRACTION_URL";
     throw new ApiError(`Document extraction is not configured. Set ${variable} before analyzing this file type.`, 503);
   }
+  assertExternalServicesEnabled();
+}
+
+export async function extractDocumentText(buffer: Buffer, mimeType: string, fileName: string) {
+  if (mimeType === "text/plain" || mimeType === "text/csv") {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+    if (!text.trim()) throw new ApiError("This file does not contain readable text.", 422);
+    return text.slice(0, 60_000);
+  }
+  assertDocumentExtractionConfigured(mimeType);
+  const endpoint = mimeType === "application/pdf"
+    ? process.env.PDF_TEXT_EXTRACTION_URL || process.env.DOCUMENT_EXTRACTION_URL
+    : process.env.DOCUMENT_EXTRACTION_URL;
+  if (!endpoint) throw new ApiError("Document extraction is not configured.", 503);
   const form = new FormData();
   const bytes = new Uint8Array(buffer.byteLength);
   bytes.set(buffer);

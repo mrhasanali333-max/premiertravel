@@ -1,10 +1,16 @@
 import { ApiError } from "@/lib/firebase-admin";
+import { assertExternalServicesEnabled } from "@/lib/external-services";
 
 function config() {
+  assertExternalServicesEnabled();
   const apiKey = process.env.VOICE_PROVIDER_API_KEY;
   const baseUrl = (process.env.VOICE_PROVIDER_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
   if (!apiKey) throw new ApiError("Voice services are not configured. Set VOICE_PROVIDER_API_KEY.", 503);
   return { apiKey, baseUrl };
+}
+
+export function assertVoiceConfigured() {
+  config();
 }
 
 export async function transcribeAudio(file: File, language?: string) {
