@@ -7,6 +7,7 @@ import { ArrowUpRight, Search, Star } from "lucide-react";
 import { tools, type AITool } from "@/lib/tools";
 import { useAuth } from "@/components/AuthProvider";
 import { db } from "@/lib/firebase";
+import { useSearchParams } from "next/navigation";
 
 const categories = ["All", "AI Assistant", "Writing", "Education", "Documents", "Business", "Image", "Voice", "Coding", "Productivity"];
 const categoryAliases: Record<string, string[]> = {
@@ -19,7 +20,8 @@ const categoryAliases: Record<string, string[]> = {
 
 export function ToolGrid() {
   const { user } = useAuth();
-  const [search, setSearch] = useState("");
+  const searchParams = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get("query") || "");
   const [category, setCategory] = useState("All");
   const [favoriteState, setFavoriteState] = useState<{ uid: string; items: string[] }>({ uid: "", items: [] });
   const favorites = favoriteState.uid === user?.uid ? favoriteState.items : [];

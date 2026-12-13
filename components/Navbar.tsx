@@ -59,7 +59,7 @@ export function Navbar() {
         <Link className="icon-button nav-search" href="/tools" aria-label="Search tools"><Search size={17} /></Link>
         <button className="icon-button theme-toggle" type="button" aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} onClick={toggleTheme}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
         {user ? <><NotificationMenu /><Link className="nav-avatar" href="/dashboard" aria-label="Open dashboard">{(user.displayName || user.email || "N").slice(0, 1).toUpperCase()}</Link><Link className="button button-secondary nav-dashboard" href="/dashboard">Dashboard</Link><button className="button button-primary nav-signout" type="button" onClick={() => void logout()}>Sign out</button></> : <>
-          <Link className="button button-quiet" href="/login">Sign in</Link>
+          <Link className="button button-quiet" href="/login">Login</Link>
           <Link className="button button-primary" href="/signup">Sign up</Link>
         </>}
         <button className="icon-button mobile-menu-button" type="button" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>
